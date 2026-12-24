@@ -1,0 +1,85 @@
+# Builds the Windows installer on Ubuntu, following "Windows app" in README.md.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "crates/**"
+      - "Cargo.*"
+      - "rust-toolchain.toml"
+      - ".github/workflows/windows-installer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must match the wasm-bindgen version in Cargo.lock.
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Rust targets
+        run: |
+          rustup update stable --no-self-update
+          rustup target add wasm32-unknown-unknown x86_64-pc-windows-gnu
+
+      - name: Install NSIS and MinGW
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis mingw-w64
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/registry
+            target
+            apps/desktop/target
+            !apps/desktop/target/**/bundle
+          key: installer-${{ runner.os }}-${{ env.WASM_BINDGEN_VERSION }}-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Install wasm-bindgen
+        run: |
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $WASM_BINDGEN_VERSION" ]; then
+            cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked --force
+          fi
+
+      - name: Build the WebAssembly engine
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run wasm
+
+      - name: Build the installer
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build:windows
+
+      - name: Record the checksum
+        working-directory: apps/desktop/target/x86_64-pc-windows-gnu/release/bundle/nsis
+        run: sha256sum *.exe | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: |
+            apps/desktop/target/x86_64-pc-windows-gnu/release/bundle/nsis/*.exe
+            apps/desktop/target/x86_64-pc-windows-gnu/release/bundle/nsis/SHA256SUMS.txt
+          if-no-files-found: error
