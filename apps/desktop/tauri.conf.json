@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Exam Typing Test",
+  "version": "0.1.0",
+  "identifier": "in.typingengine.examtypingtest",
+  "build": {
+    "frontendDist": "../web/dist",
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../web" }
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "category": "Education",
+    "publisher": "Exam Typing Test",
+    "shortDescription": "Timed typing tests for Indian government exams",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": { "installMode": "currentUser", "languages": ["English"] }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Its own workspace: the engine's tests should not need desktop libraries.
+[workspace]
+
+[package]
+name = "exam-typing-test"
+description = "Timed typing tests for Indian government exams"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+strip = true

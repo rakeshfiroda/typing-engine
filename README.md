@@ -76,3 +76,20 @@ cd apps/web && npm install && npm run wasm && npm run dev
   check both typewriter layouts against an independent Kruti Dev converter.
 - Practice times shorter than the exam scale the minimum keystrokes and drop
   the "type the whole passage" condition.
+
+## Windows app
+
+`apps/desktop` puts the typing screen in a Tauri window that works offline. It is
+its own Cargo workspace, so engine builds do not need desktop libraries.
+
+On Ubuntu, after `npm install` and `npm run wasm` in `apps/web`:
+
+```bash
+sudo apt install nsis mingw-w64 && rustup target add x86_64-pc-windows-gnu
+cd apps/desktop && npm install && npm run build:windows
+```
+
+The installer lands in `apps/desktop/target/x86_64-pc-windows-gnu/release/bundle/nsis`.
+It is not code-signed, so Windows SmartScreen warns about it. The app needs
+`WebView2Loader.dll` beside it and Microsoft WebView2, which the installer
+downloads if it is missing.
