@@ -1,0 +1,18 @@
+[package]
+name = "typing-engine-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "typing-engine"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+serde_json.workspace = true
+typing-engine.workspace = true
+
+[lints]
+workspace = true

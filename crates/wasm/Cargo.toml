@@ -1,0 +1,18 @@
+[package]
+name = "typing-engine-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+typing-engine = { workspace = true, features = ["wasm"] }
+tsify.workspace = true
+wasm-bindgen.workspace = true
+
+# wasm-bindgen generates unsafe glue, so the workspace-wide forbid cannot apply.
+[lints.clippy]
+all = { level = "warn", priority = -1 }
