@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { exams, type Language, type TestConfig } from './lib/exams';
+  import { exams, type Keyboard, type Language, type TestConfig } from './lib/exams';
   import { passages } from './lib/passages';
 
   let { onstart }: { onstart: (config: TestConfig) => void } = $props();
@@ -13,17 +13,36 @@
     ownText: '',
     minutes: 0,
     follow: null as boolean | null,
-    inscript: true,
+    keyboard: 'inscript' as Keyboard,
     maxErrors: null as number | null,
   };
 
   function load(): typeof defaults {
     try {
-      return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      // Earlier versions saved a yes or no for Inscript.
+      if (saved.inscript === false) saved.keyboard ??= 'system';
+      delete saved.inscript;
+      return { ...defaults, ...saved };
     } catch {
       return defaults;
     }
   }
+
+  const keyboards: { id: Keyboard; name: string; hint: string }[] = [
+    { id: 'inscript', name: 'Inscript', hint: 'Unicode. Types Hindi from an English keyboard.' },
+    {
+      id: 'remington_gail',
+      name: 'Remington GAIL',
+      hint: 'Unicode (Mangal). Type ि before its letter and the reph र् after it.',
+    },
+    {
+      id: 'krutidev',
+      name: 'Kruti Dev 010',
+      hint: 'Kruti Dev keys and Alt codes, shown in a Unicode font. Speed counts Kruti Dev keystrokes.',
+    },
+    { id: 'system', name: 'My device’s Hindi keyboard', hint: 'Use this on a phone, or if Hindi is already set up.' },
+  ];
 
   const form = $state(load());
   $effect(() => {
@@ -46,6 +65,7 @@
   const passage = $derived(
     passageId === OWN ? form.ownText.trim() : choices.find((p) => p.id === passageId)!.text,
   );
+  const keyboard = $derived(keyboards.find((k) => k.id === form.keyboard) ?? keyboards[0]!);
   const words = $derived(passage ? passage.split(/\s+/).length : 0);
 
   let problem = $state('');
@@ -67,7 +87,7 @@
       practiceMinutes: minutes || null,
       follow,
       passage,
-      inscript: language === 'hindi' && form.inscript,
+      keyboard: language === 'hindi' ? keyboard.id : 'system',
       maxErrorPercent: exam.id === 'ssc_cgl' && Number.isFinite(form.maxErrors) ? form.maxErrors : null,
     });
   }
@@ -131,6 +151,21 @@
         </div>
       </fieldset>
 
+      {#if language === 'hindi'}
+        <div class="field">
+          <label for="keyboard">Hindi keyboard</label>
+          <select
+            id="keyboard"
+            value={keyboard.id}
+            aria-describedby="keyboard-hint"
+            onchange={(e) => (form.keyboard = e.currentTarget.value as Keyboard)}
+          >
+            {#each keyboards as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
+          </select>
+          <small id="keyboard-hint">{keyboard.hint}</small>
+        </div>
+      {/if}
+
       <div class="field">
         <label for="passage">Passage</label>
         <select
@@ -186,16 +221,6 @@
           <small>{exam.marksErrors ? 'The exam may do this.' : 'Practice help. The exam does not do this.'}</small>
         </span>
       </label>
-
-      {#if language === 'hindi'}
-        <label class="check">
-          <input type="checkbox" bind:checked={form.inscript} />
-          <span>
-            Type Hindi on my English keyboard
-            <small>Inscript layout. Turn off if your keyboard already types Hindi.</small>
-          </span>
-        </label>
-      {/if}
 
       <button class="primary" type="submit">Start test</button>
       <p class="note">

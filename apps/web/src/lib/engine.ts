@@ -16,5 +16,10 @@ export const wasmModule = new WebAssembly.Module(Uint8Array.from(atob(base64), (
 initSync({ module: wasmModule });
 
 export const profile = buildProfile;
-export const score = (passage: string, typed: string, seconds: number, rules: ExamProfile): Report =>
-  runScore(passage, typed, seconds, rules);
+export const score = (
+  passage: string,
+  typed: string,
+  seconds: number,
+  rules: ExamProfile,
+  strokes?: number,
+): Report => runScore(passage, typed, seconds, rules, strokes);

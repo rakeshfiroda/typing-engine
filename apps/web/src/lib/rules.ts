@@ -1,5 +1,6 @@
 import { profile, score, type ExamProfile, type Report } from './engine';
 import type { Outcome, TestConfig } from './exams';
+import { krutiDevStrokes } from './typewriter';
 
 export const testSeconds = (config: TestConfig): number =>
   (config.practiceMinutes ?? config.exam.minutes) * 60;
@@ -27,7 +28,9 @@ export interface Result {
 
 export function mark(config: TestConfig, outcome: Outcome): Result {
   const rules = rulesFor(config);
-  const report = score(config.passage, outcome.typed.trimEnd(), outcome.elapsedSeconds, rules);
+  const typed = outcome.typed.trimEnd();
+  const strokes = config.keyboard === 'krutidev' ? krutiDevStrokes(typed) : undefined;
+  const report = score(config.passage, typed, outcome.elapsedSeconds, rules, strokes);
   const timeLeft = testSeconds(config) - outcome.elapsedSeconds > 0.5;
   return { report, rules, stoppedEarly: timeLeft && !report.passage_completed };
 }

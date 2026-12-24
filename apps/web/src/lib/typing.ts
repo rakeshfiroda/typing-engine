@@ -6,7 +6,7 @@ import type { BackspaceRule } from './exams';
  * Ctrl+Backspace, selections, undo and touch keyboards all obey it.
  */
 export class CorrectionGuard {
-  /** Characters that can no longer change. It only ever grows. */
+  /** Characters that can no longer change. */
   locked = 0;
   readonly #rule: BackspaceRule;
 
@@ -19,6 +19,16 @@ export class CorrectionGuard {
     if (!next.startsWith(previous.slice(0, this.locked))) return previous;
     this.locked = Math.max(this.locked, this.#lockPoint(next));
     return next;
+  }
+
+  /** Whether typing may start at this caret. */
+  canTypeAt(caret: number): boolean {
+    return caret >= this.locked;
+  }
+
+  /** Records text from a keyboard that rewrites a letter as it is built. */
+  compose(next: string): void {
+    this.locked = this.#rule === 'off' ? next.length : Math.max(this.locked, this.#lockPoint(next));
   }
 
   #lockPoint(text: string): number {

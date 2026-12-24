@@ -1,4 +1,5 @@
 import type { Language, Preset } from '../wasm/typing_engine_wasm.js';
+import type { TypewriterLayout } from './typewriter';
 
 export type { Language };
 
@@ -64,6 +65,9 @@ export const exams: Exam[] = [
   },
 ];
 
+/** `system` leaves the keys to the device. */
+export type Keyboard = 'system' | 'inscript' | TypewriterLayout;
+
 export interface TestConfig {
   exam: Exam;
   language: Language;
@@ -72,8 +76,8 @@ export interface TestConfig {
   /** Mark the place and wrong words in the passage. */
   follow: boolean;
   passage: string;
-  /** Turn English keys into Hindi letters, Inscript layout. */
-  inscript: boolean;
+  /** How key presses become Hindi. */
+  keyboard: Keyboard;
   /** Pass mark for exams judged on mistakes. */
   maxErrorPercent: number | null;
 }

@@ -69,7 +69,10 @@ cd apps/web && npm install && npm run wasm && npm run dev
 
 - Backspace rules live in `src/lib/exams.ts` and, like the presets, come from
   public guides, not official notices.
-- Hindi is Unicode only: Inscript is built in, or use the system keyboard.
-  There is no Remington, Kruti Dev or DevLys layout.
+- Hindi keyboards: Inscript, Remington GAIL, Kruti Dev 010 (with Alt codes) or
+  the device's own. All of them produce Unicode text; no Kruti Dev font is
+  used. They need a physical keyboard. DevLys and Remington CBI are not included.
+- Kruti Dev attempts count the font's keystrokes, not Unicode characters. Tests
+  check both typewriter layouts against an independent Kruti Dev converter.
 - Practice times shorter than the exam scale the minimum keystrokes and drop
   the "type the whole passage" condition.

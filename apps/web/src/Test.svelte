@@ -5,6 +5,7 @@
   import { Follower } from './lib/follow';
   import { inscript } from './lib/inscript';
   import { rulesFor, testSeconds } from './lib/rules';
+  import { Typewriter, altCodeCharacter, usKey } from './lib/typewriter';
   import { CorrectionGuard, clock, finishedWords, progress, type Progress } from './lib/typing';
 
   let {
@@ -15,13 +16,14 @@
 
   // A test's settings never change while it runs; App remounts for a new one.
   // svelte-ignore state_referenced_locally
-  const { exam, language, passage, follow } = config;
+  const { exam, language, passage, follow, keyboard } = config;
   // svelte-ignore state_referenced_locally
   const limit = testSeconds(config);
   // svelte-ignore state_referenced_locally
   const rules = rulesFor(config);
   const follower = follow ? new Follower(passage, rules, showPlace) : null;
   const guard = new CorrectionGuard(exam.backspace);
+  const typewriter = keyboard === 'krutidev' || keyboard === 'remington_gail' ? new Typewriter(keyboard) : null;
   const lang = language === 'hindi' ? 'hi' : 'en';
 
   let count = 0;
@@ -87,6 +89,9 @@
     };
   });
 
+  const refusal =
+    exam.backspace === 'off' ? 'Backspace is off in this exam' : `Only the last ${exam.backspace} words can change`;
+
   function oninput() {
     tick();
     if (done) return;
@@ -94,15 +99,19 @@
     if (next !== field.value) {
       field.value = next;
       field.setSelectionRange(next.length, next.length);
-      notice = exam.backspace === 'off' ? 'Backspace is off in this exam' : `Only the last ${exam.backspace} words can change`;
+      notice = refusal;
       return;
     }
+    record(next, next.length < typed.length);
+  }
+
+  function record(next: string, corrected: boolean) {
     notice = '';
     if (!started && next.trim()) {
       startedAt = performance.now();
       started = true;
     }
-    if (next.length < typed.length) corrections++;
+    if (corrected) corrections++;
     typed = next;
     if (follow) updatePlace();
   }
@@ -122,15 +131,74 @@
     if (word) source.scrollTop = word.offsetTop - word.offsetHeight * 1.75;
   }
 
+  function replaceBeforeCaret(text: string) {
+    const { selectionStart, selectionEnd, value } = field;
+    field.setRangeText(text, 0, selectionEnd, 'end');
+    // Setting the text does not scroll to the caret as typing does.
+    if (selectionStart === value.length) field.scrollTop = field.scrollHeight;
+  }
+
+  /** Types one key on the chosen Hindi keyboard. False if it has no such key. */
+  function strike(key: string): boolean {
+    const before = field.value.slice(0, field.selectionStart);
+    const after = typewriter?.press(key, before);
+    if (after === undefined) return false;
+    tick();
+    if (done) return true;
+    if (!guard.canTypeAt(before.length)) {
+      notice = refusal;
+      return true;
+    }
+    replaceBeforeCaret(after);
+    guard.compose(field.value);
+    record(field.value, false);
+    return true;
+  }
+
+  let altDigits = '';
+
   function onkeydown(event: KeyboardEvent) {
+    if (event.key === 'Alt') altDigits = '';
+    // Windows builds Alt codes from the number pad only. Laptops need the top row.
+    if (typewriter?.hasAltCodes && event.altKey && !event.ctrlKey && /^Digit\d$/.test(event.code)) {
+      altDigits += event.code.slice(-1);
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Tab' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-    if (!config.inscript) return;
-    const text = inscript(event.code, event.shiftKey);
+
+    if (typewriter) {
+      if (event.key === 'Backspace') {
+        if (exam.backspace === 'off' || field.selectionStart !== field.selectionEnd) return;
+        const erased = typewriter.erase(field.value.slice(0, field.selectionStart));
+        if (erased === undefined) return;
+        event.preventDefault();
+        replaceBeforeCaret(erased);
+        oninput();
+        return;
+      }
+      const key = usKey(event.code, event.shiftKey);
+      if (key !== undefined && strike(key)) event.preventDefault();
+      return;
+    }
+
+    const text = keyboard === 'inscript' ? inscript(event.code, event.shiftKey) : undefined;
     if (text === undefined) return;
     event.preventDefault();
-    field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
-    field.scrollTop = field.scrollHeight;
+    replaceBeforeCaret(field.value.slice(0, field.selectionStart) + text);
     oninput();
+  }
+
+  function onkeyup(event: KeyboardEvent) {
+    if (event.key !== 'Alt' || !altDigits) return;
+    const character = altCodeCharacter(altDigits);
+    altDigits = '';
+    if (character && typewriter?.isAltCode(character)) strike(character);
+  }
+
+  /** Alt codes from the number pad arrive as ordinary text. */
+  function onbeforeinput(event: InputEvent) {
+    if (event.data && typewriter?.isAltCode(event.data) && strike(event.data)) event.preventDefault();
   }
 
   function refusePaste(event: Event) {
@@ -174,6 +242,8 @@
       bind:this={field}
       {oninput}
       {onkeydown}
+      {onkeyup}
+      {onbeforeinput}
       onpaste={refusePaste}
       ondrop={refusePaste}
       placeholder={started ? '' : 'Start typing. The clock starts with your first key.'}

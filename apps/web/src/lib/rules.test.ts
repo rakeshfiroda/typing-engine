@@ -8,7 +8,7 @@ const config = (id: string, extra: Partial<TestConfig> = {}): TestConfig => ({
   practiceMinutes: null,
   follow: false,
   passage: 'the red fox ran over the hill',
-  inscript: false,
+  keyboard: 'system',
   maxErrorPercent: null,
   ...extra,
 });
@@ -36,4 +36,11 @@ it('marks an empty attempt', () => {
 it('applies the pass mark chosen for the post', () => {
   const { report } = mark(config('ssc_cgl', { maxErrorPercent: 5 }), { typed: 'the rxxd fox', elapsedSeconds: 900, corrections: 0 });
   expect(report.verdict).toEqual({ status: 'not_qualified', reasons: ['error_percent'] });
+});
+
+it('counts font keystrokes for Kruti Dev only', () => {
+  const strokes = (keyboard: TestConfig['keyboard']) =>
+    mark(config('rrb_ntpc', { language: 'hindi', passage: 'क्षत्र', keyboard }), { typed: 'क्षत्र ', elapsedSeconds: 60, corrections: 0 }).report.strokes;
+  expect(strokes('krutidev')).toBe(3);
+  expect(strokes('remington_gail')).toBe(6);
 });
